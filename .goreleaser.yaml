@@ -35,6 +35,41 @@ checksum:
 sboms:
   - artifacts: archive
 
+# deb and rpm packages, attached to the release.
+nfpms:
+  - package_name: recon
+    vendor: Andre Muraro
+    homepage: https://github.com/AndreMuraro/recon
+    maintainer: Andre Muraro <22430585+AndreMuraro@users.noreply.github.com>
+    description: Prove that a rewritten table matches the original, across warehouses, without moving the data.
+    license: MIT
+    formats: [deb, rpm]
+    bindir: /usr/bin
+    mtime: "{{ .CommitDate }}"  # identical inputs give identical packages
+    contents:
+      - src: LICENSE
+        dst: /usr/share/doc/recon/LICENSE
+        file_info:
+          mode: 0644
+          mtime: "{{ .CommitDate }}"
+
+# ghcr.io/andremuraro/recon, for linux/amd64 and linux/arm64, from the same binaries.
+dockers_v2:
+  - images: [ghcr.io/andremuraro/recon]
+    tags:
+      - "{{ .Version }}"
+      - "{{ if not .Prerelease }}latest{{ end }}"
+    platforms: [linux/amd64, linux/arm64]
+    labels:
+      org.opencontainers.image.title: recon
+      org.opencontainers.image.description: Prove that a rewritten table matches the original, across warehouses, without moving the data.
+      org.opencontainers.image.source: https://github.com/AndreMuraro/recon
+      org.opencontainers.image.url: https://github.com/AndreMuraro/recon
+      org.opencontainers.image.licenses: MIT
+      org.opencontainers.image.version: "{{ .Version }}"
+      org.opencontainers.image.revision: "{{ .FullCommit }}"
+      org.opencontainers.image.created: "{{ .CommitDate }}"
+
 changelog:
   disable: true  # release notes come from CHANGELOG.md
 

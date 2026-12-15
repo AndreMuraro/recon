@@ -29,9 +29,10 @@ $ echo $?
 ```console
 brew install AndreMuraro/tap/recon                                       # macOS and Linux
 scoop bucket add recon https://github.com/AndreMuraro/scoop-bucket; scoop install recon   # Windows
+docker run --rm -e SNOWFLAKE_PASSWORD -e DATABRICKS_TOKEN ghcr.io/andremuraro/recon diff …   # CI and containers
 ```
 
-Or download the archive for your platform from [GitHub Releases](https://github.com/AndreMuraro/recon/releases): static binaries for Linux, macOS and Windows on amd64 and arm64, with `checksums.txt`, an SBOM per archive and build provenance you can check with `gh attestation verify <archive> --repo AndreMuraro/recon`. Or build it with Go 1.26 or later:
+Or download the archive, or the `.deb` or `.rpm` package, for your platform from [GitHub Releases](https://github.com/AndreMuraro/recon/releases): static binaries for Linux, macOS and Windows on amd64 and arm64, with `checksums.txt`, an SBOM per archive and build provenance you can check with `gh attestation verify <archive> --repo AndreMuraro/recon`. Or build it with Go 1.26 or later:
 
 ```console
 go install github.com/AndreMuraro/recon/cmd/recon@v0.1.0
