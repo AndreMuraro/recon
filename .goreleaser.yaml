@@ -1,7 +1,7 @@
 # GoReleaser v2. Static binaries for six platforms, built reproducibly, with checksums
 # and an SBOM per archive. Build provenance is attested in the release workflow. A
-# Homebrew cask and a Scoop manifest are pushed to their own repositories, with a token
-# that can write only to those two (TAP_GITHUB_TOKEN).
+# Homebrew cask and a Scoop manifest are committed to this repository's main branch, which
+# serves as both the tap and the bucket, so no token beyond GITHUB_TOKEN is needed.
 version: 2
 
 project_name: recon
@@ -77,7 +77,7 @@ release:
   draft: false
   prerelease: auto
 
-# brew install AndreMuraro/tap/recon. A cask, since formulas that install a prebuilt binary
+# brew tap AndreMuraro/recon https://github.com/AndreMuraro/recon; brew install AndreMuraro/recon/recon. A cask, since formulas that install a prebuilt binary
 # are deprecated in GoReleaser. The binaries aren't signed, so the cask clears macOS's
 # quarantine flag after installing.
 homebrew_casks:
@@ -85,9 +85,10 @@ homebrew_casks:
     binaries: [recon]
     repository:
       owner: AndreMuraro
-      name: homebrew-tap
-      token: "{{ .Env.TAP_GITHUB_TOKEN }}"
+      name: recon
+      branch: main
     directory: Casks
+    commit_msg_template: "Update the Homebrew cask for {{ .Tag }}"
     homepage: https://github.com/AndreMuraro/recon
     description: Prove that a rewritten table matches the original, across warehouses
     skip_upload: auto  # not for prereleases
@@ -101,13 +102,15 @@ homebrew_casks:
             run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/recon"]
           end
 
-# scoop bucket add recon https://github.com/AndreMuraro/scoop-bucket; scoop install recon
+# scoop bucket add recon https://github.com/AndreMuraro/recon; scoop install recon
 scoops:
   - name: recon
     repository:
       owner: AndreMuraro
-      name: scoop-bucket
-      token: "{{ .Env.TAP_GITHUB_TOKEN }}"
+      name: recon
+      branch: main
+    directory: bucket
+    commit_msg_template: "Update the Scoop manifest for {{ .Tag }}"
     homepage: https://github.com/AndreMuraro/recon
     description: Prove that a rewritten table matches the original, across warehouses
     license: MIT

@@ -27,8 +27,8 @@ $ echo $?
 ## Install
 
 ```console
-brew install AndreMuraro/tap/recon                                       # macOS and Linux
-scoop bucket add recon https://github.com/AndreMuraro/scoop-bucket; scoop install recon   # Windows
+brew tap AndreMuraro/recon https://github.com/AndreMuraro/recon && brew install AndreMuraro/recon/recon   # macOS and Linux
+scoop bucket add recon https://github.com/AndreMuraro/recon; scoop install recon          # Windows
 docker run --rm -e SNOWFLAKE_PASSWORD -e DATABRICKS_TOKEN ghcr.io/andremuraro/recon diff …   # CI and containers
 ```
 
