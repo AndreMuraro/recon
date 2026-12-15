@@ -1,0 +1,22 @@
+{
+    "version": "0.1.1",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/AndreMuraro/recon/releases/download/v0.1.1/recon_0.1.1_windows_amd64.zip",
+            "bin": [
+                "recon.exe"
+            ],
+            "hash": "0550a6aa16dad8a7eb869ae3cfc10e67a334f87fb9ae3885b49a26e2f4e3ec79"
+        },
+        "arm64": {
+            "url": "https://github.com/AndreMuraro/recon/releases/download/v0.1.1/recon_0.1.1_windows_arm64.zip",
+            "bin": [
+                "recon.exe"
+            ],
+            "hash": "b9c70e069d1c317c0589c615fac4ea6f034c6dc96b0c41c4e316cc77bb308117"
+        }
+    },
+    "homepage": "https://github.com/AndreMuraro/recon",
+    "license": "MIT",
+    "description": "Prove that a rewritten table matches the original, across warehouses"
+}
