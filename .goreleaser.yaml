@@ -1,5 +1,7 @@
 # GoReleaser v2. Static binaries for six platforms, built reproducibly, with checksums
-# and an SBOM per archive. Build provenance is attested in the release workflow.
+# and an SBOM per archive. Build provenance is attested in the release workflow. A
+# Homebrew cask and a Scoop manifest are pushed to their own repositories, with a token
+# that can write only to those two (TAP_GITHUB_TOKEN).
 version: 2
 
 project_name: recon
@@ -39,3 +41,42 @@ changelog:
 release:
   draft: false
   prerelease: auto
+
+# brew install AndreMuraro/tap/recon. A cask, since formulas that install a prebuilt binary
+# are deprecated in GoReleaser. The binaries aren't signed, so the cask clears macOS's
+# quarantine flag after installing.
+homebrew_casks:
+  - name: recon
+    binaries: [recon]
+    repository:
+      owner: AndreMuraro
+      name: homebrew-tap
+      token: "{{ .Env.TAP_GITHUB_TOKEN }}"
+    directory: Casks
+    homepage: https://github.com/AndreMuraro/recon
+    description: Prove that a rewritten table matches the original, across warehouses
+    skip_upload: auto  # not for prereleases
+    commit_author:
+      name: recon release
+      email: 22430585+AndreMuraro@users.noreply.github.com
+    hooks:
+      post:
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/recon"]
+          end
+
+# scoop bucket add recon https://github.com/AndreMuraro/scoop-bucket; scoop install recon
+scoops:
+  - name: recon
+    repository:
+      owner: AndreMuraro
+      name: scoop-bucket
+      token: "{{ .Env.TAP_GITHUB_TOKEN }}"
+    homepage: https://github.com/AndreMuraro/recon
+    description: Prove that a rewritten table matches the original, across warehouses
+    license: MIT
+    skip_upload: auto
+    commit_author:
+      name: recon release
+      email: 22430585+AndreMuraro@users.noreply.github.com
