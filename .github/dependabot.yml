@@ -15,6 +15,10 @@ updates:
     schedule: { interval: weekly }
     groups:
       actions: { patterns: ["*"] }
+  # The release image's base, pinned by digest in the Dockerfile.
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly }
   # PySpark, for the Databricks conformance job: one directory per Spark line, and the
   # 3.5 line only takes patch releases.
   - package-ecosystem: pip

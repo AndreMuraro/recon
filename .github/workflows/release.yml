@@ -31,9 +31,10 @@ jobs:
     needs: verify
     runs-on: ubuntu-latest
     permissions:
-      contents: write      # create the GitHub release and upload archives
+      contents: write      # create the release, and commit the cask and Scoop manifest to main
       id-token: write      # sign the provenance attestation
       attestations: write  # store it
+      packages: write      # push ghcr.io/andremuraro/recon
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -45,6 +46,13 @@ jobs:
           install_args: go goreleaser
           cache: false
       - uses: anchore/sbom-action/download-syft@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c  # v0.24.3
+      # A builder that can build and push both image platforms at once. The Dockerfile
+      # only copies a binary, so no emulation is needed.
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+      - name: Log in to the GitHub Container Registry
+        run: echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: goreleaser release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

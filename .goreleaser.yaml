@@ -1,5 +1,7 @@
 # GoReleaser v2. Static binaries for six platforms, built reproducibly, with checksums
-# and an SBOM per archive. Build provenance is attested in the release workflow.
+# and an SBOM per archive. Build provenance is attested in the release workflow. A
+# Homebrew cask and a Scoop manifest are committed to this repository's main branch, which
+# serves as both the tap and the bucket, so no token beyond GITHUB_TOKEN is needed.
 version: 2
 
 project_name: recon
@@ -33,9 +35,86 @@ checksum:
 sboms:
   - artifacts: archive
 
+# deb and rpm packages, attached to the release.
+nfpms:
+  - package_name: recon
+    vendor: Andre Muraro
+    homepage: https://github.com/AndreMuraro/recon
+    maintainer: Andre Muraro <22430585+AndreMuraro@users.noreply.github.com>
+    description: Prove that a rewritten table matches the original, across warehouses, without moving the data.
+    license: MIT
+    formats: [deb, rpm]
+    bindir: /usr/bin
+    mtime: "{{ .CommitDate }}"  # identical inputs give identical packages
+    contents:
+      - src: LICENSE
+        dst: /usr/share/doc/recon/LICENSE
+        file_info:
+          mode: 0644
+          mtime: "{{ .CommitDate }}"
+
+# ghcr.io/andremuraro/recon, for linux/amd64 and linux/arm64, from the same binaries.
+dockers_v2:
+  - images: [ghcr.io/andremuraro/recon]
+    tags:
+      - "{{ .Version }}"
+      - "{{ if not .Prerelease }}latest{{ end }}"
+    platforms: [linux/amd64, linux/arm64]
+    labels:
+      org.opencontainers.image.title: recon
+      org.opencontainers.image.description: Prove that a rewritten table matches the original, across warehouses, without moving the data.
+      org.opencontainers.image.source: https://github.com/AndreMuraro/recon
+      org.opencontainers.image.url: https://github.com/AndreMuraro/recon
+      org.opencontainers.image.licenses: MIT
+      org.opencontainers.image.version: "{{ .Version }}"
+      org.opencontainers.image.revision: "{{ .FullCommit }}"
+      org.opencontainers.image.created: "{{ .CommitDate }}"
+
 changelog:
   disable: true  # release notes come from CHANGELOG.md
 
 release:
   draft: false
   prerelease: auto
+
+# brew tap AndreMuraro/recon https://github.com/AndreMuraro/recon; brew install AndreMuraro/recon/recon. A cask, since formulas that install a prebuilt binary
+# are deprecated in GoReleaser. The binaries aren't signed, so the cask clears macOS's
+# quarantine flag after installing.
+homebrew_casks:
+  - name: recon
+    binaries: [recon]
+    repository:
+      owner: AndreMuraro
+      name: recon
+      branch: main
+    directory: Casks
+    commit_msg_template: "Update the Homebrew cask for {{ .Tag }}"
+    homepage: https://github.com/AndreMuraro/recon
+    description: Prove that a rewritten table matches the original, across warehouses
+    skip_upload: auto  # not for prereleases
+    commit_author:
+      name: recon release
+      email: 22430585+AndreMuraro@users.noreply.github.com
+    hooks:
+      post:
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/recon"]
+          end
+
+# scoop bucket add recon https://github.com/AndreMuraro/recon; scoop install recon
+scoops:
+  - name: recon
+    repository:
+      owner: AndreMuraro
+      name: recon
+      branch: main
+    directory: bucket
+    commit_msg_template: "Update the Scoop manifest for {{ .Tag }}"
+    homepage: https://github.com/AndreMuraro/recon
+    description: Prove that a rewritten table matches the original, across warehouses
+    license: MIT
+    skip_upload: auto
+    commit_author:
+      name: recon release
+      email: 22430585+AndreMuraro@users.noreply.github.com
