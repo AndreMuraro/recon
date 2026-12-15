@@ -47,7 +47,8 @@ type Table struct {
 	Columns []Column
 }
 
-// Introspect reads a table's columns through its information_schema.
+// Introspect reads a table's columns through its information_schema. Where that lists
+// none and the dialect is a [dialect.Describer], the table is described instead.
 func Introspect(ctx context.Context, q Querier, d dialect.Dialect, name []string) (*Table, error) {
 	query, err := dialect.ColumnsSQL(d, name)
 	if err != nil {
@@ -57,14 +58,21 @@ func Introspect(ctx context.Context, q Querier, d dialect.Dialect, name []string
 	if err != nil {
 		return nil, fmt.Errorf("%s: reading the columns of %s: %w", d.Name(), strings.Join(name, "."), err)
 	}
-	if len(rows) == 0 {
-		return nil, fmt.Errorf("%w: %s has no table %s, or it has no columns", ErrNotFound, d.Name(), strings.Join(name, "."))
-	}
 	infos := make([]dialect.ColumnInfo, len(rows))
 	for i, row := range rows {
 		if infos[i], err = parseInfo(row); err != nil {
 			return nil, fmt.Errorf("%s: columns of %s: %w", d.Name(), strings.Join(name, "."), err)
 		}
+	}
+	if len(infos) == 0 {
+		if desc, ok := d.(dialect.Describer); ok {
+			if infos, err = describe(ctx, q, d, desc, name); err != nil {
+				return nil, err
+			}
+		}
+	}
+	if len(infos) == 0 {
+		return nil, fmt.Errorf("%w: %s has no table %s, or it has no columns", ErrNotFound, d.Name(), strings.Join(name, "."))
 	}
 	slices.SortFunc(infos, func(a, b dialect.ColumnInfo) int { return cmp.Compare(a.Position, b.Position) })
 
@@ -76,6 +84,27 @@ func Introspect(ctx context.Context, q Querier, d dialect.Dialect, name []string
 		t.Columns[i] = c
 	}
 	return t, nil
+}
+
+// describe reads the columns of a table that information_schema doesn't list. A table
+// that doesn't exist fails to describe; that is reported as not found, with the engine's
+// reason, which also tells a missing table from one the user may not read.
+func describe(ctx context.Context, q Querier, d dialect.Dialect, desc dialect.Describer, name []string) ([]dialect.ColumnInfo, error) {
+	table := strings.Join(name, ".")
+	query, err := desc.DescribeSQL(name)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := q.Query(ctx, query)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %s has no table %s in information_schema, and describing it failed: %w",
+			ErrNotFound, d.Name(), table, err)
+	}
+	infos, err := desc.DescribedColumns(rows)
+	if err != nil {
+		return nil, fmt.Errorf("%s: describing %s: %w", d.Name(), table, err)
+	}
+	return infos, nil
 }
 
 // parseInfo reads one row of dialect.ColumnsSQL.

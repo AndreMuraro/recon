@@ -36,7 +36,11 @@ This is the first column type whose reading depends on its declared type, so dia
 gain an optional `ColumnReader`, and schema matching reads columns through it.
 
 **Each catalog has its own `information_schema`** in both engines, so a three-part table
-name is looked up in `catalog.information_schema.columns`.
+name is looked up in `catalog.information_schema.columns`. On Databricks some catalogs'
+`information_schema` lists no columns for tables that exist: the built-in `samples`
+catalog, and catalogs shared through Delta Sharing. When it lists none, Databricks
+describes the table with `DESCRIBE TABLE` instead, through an optional `Describer`, and
+reads its types as `information_schema` would spell them. (Added 2026-12-15.)
 
 **Databricks SQL works with ANSI mode on or off:** nothing it computes can overflow or
 divide by zero.

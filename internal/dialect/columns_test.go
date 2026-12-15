@@ -40,6 +40,89 @@ func TestColumnsSQL(t *testing.T) {
 	}
 }
 
+func TestDatabricksDescribeSQL(t *testing.T) {
+	t.Parallel()
+	d := Databricks{}
+	for _, tt := range []struct {
+		table []string
+		want  string
+	}{
+		{[]string{"orders"}, "DESCRIBE TABLE `orders`"},
+		{[]string{"samples", "tpch", "orders"}, "DESCRIBE TABLE `samples`.`tpch`.`orders`"},
+		{[]string{"odd`name"}, "DESCRIBE TABLE `odd``name`"},
+	} {
+		if got, err := d.DescribeSQL(tt.table); err != nil || got != tt.want {
+			t.Errorf("DescribeSQL(%q) = %q, %v; want %q", tt.table, got, err, tt.want)
+		}
+	}
+	for _, bad := range [][]string{nil, {"a", "b", "c", "d"}, {""}} {
+		if _, err := d.DescribeSQL(bad); !errors.Is(err, ErrTableName) {
+			t.Errorf("%q: got %v, want %v", bad, err, ErrTableName)
+		}
+	}
+}
+
+func TestDatabricksDescribedColumns(t *testing.T) {
+	t.Parallel()
+	d := Databricks{}
+	// As Databricks returns DESCRIBE TABLE, NULL comments read as "", with the clustering
+	// section that follows a liquid-clustered table's columns.
+	rows := [][]string{
+		{"o_orderkey", "bigint", ""},
+		{"o_totalprice", "decimal(18,2)", "price"},
+		{"o_shippriority", "int", ""},
+		{"ts", "timestamp_ntz", ""},
+		{"tags", "array<decimal(10,2)>", ""},
+		{"attrs", "struct<a:int,b:string>", ""},
+		{"code", "varchar(10)", ""},
+		{"#hash", "string", "a column whose name starts with #"},
+		{"# Clustering Information", "", ""},
+		{"# col_name", "data_type", "comment"},
+		{"o_orderkey", "bigint", ""},
+	}
+	infos, err := d.DescribedColumns(rows)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []ColumnInfo{
+		{Name: "o_orderkey", DataType: "BIGINT", Position: 1},
+		{Name: "o_totalprice", DataType: "DECIMAL", Precision: 18, Scale: 2, HasScale: true, Position: 2},
+		{Name: "o_shippriority", DataType: "INT", Position: 3},
+		{Name: "ts", DataType: "TIMESTAMP_NTZ", Position: 4},
+		{Name: "tags", DataType: "ARRAY", Position: 5},
+		{Name: "attrs", DataType: "STRUCT", Position: 6},
+		{Name: "code", DataType: "VARCHAR", Position: 7},
+		{Name: "#hash", DataType: "STRING", Position: 8},
+	}
+	if len(infos) != len(want) {
+		t.Fatalf("got %d columns, want %d: %+v", len(infos), len(want), infos)
+	}
+	for i := range want {
+		if infos[i] != want[i] {
+			t.Errorf("column %d: got %+v, want %+v", i+1, infos[i], want[i])
+		}
+	}
+	// The described types map as information_schema's would.
+	for i, typ := range []canon.Type{
+		canon.TypeInt, canon.TypeDecimal, canon.TypeInt, canon.TypeTimestamp,
+		canon.TypeInvalid, canon.TypeInvalid, canon.TypeString, canon.TypeString,
+	} {
+		if got, _, _ := d.ColumnType(&infos[i]); got != typ {
+			t.Errorf("%s: type %v, want %v", infos[i].Name, got, typ)
+		}
+	}
+
+	if got, err := d.DescribedColumns([][]string{{"n", "decimal", ""}}); err != nil ||
+		got[0].Precision != 10 || got[0].Scale != 0 || !got[0].HasScale {
+		t.Errorf("a bare decimal: got %+v, %v; want DECIMAL(10, 0)", got, err)
+	}
+	for _, bad := range [][][]string{{{"n"}}, {{"n", "decimal(x,2)", ""}}, {{"n", "decimal(10)", ""}}} {
+		if _, err := d.DescribedColumns(bad); err == nil {
+			t.Errorf("%q was accepted", bad)
+		}
+	}
+}
+
 func TestStringLiteral(t *testing.T) {
 	t.Parallel()
 	tests := []struct {

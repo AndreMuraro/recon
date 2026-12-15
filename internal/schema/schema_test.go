@@ -168,3 +168,52 @@ func TestIntrospect(t *testing.T) {
 		t.Error("a malformed precision was accepted")
 	}
 }
+
+// scriptedQuerier answers each query by the first prefix it starts with; a query that
+// matches no prefix fails.
+type scriptedQuerier map[string][][]string
+
+func (s scriptedQuerier) Query(_ context.Context, sql string) ([][]string, error) {
+	for prefix, rows := range s {
+		if strings.HasPrefix(sql, prefix) {
+			return rows, nil
+		}
+	}
+	return nil, errors.New("[TABLE_OR_VIEW_NOT_FOUND] no such table")
+}
+
+func TestIntrospectDescribesWhatInformationSchemaOmits(t *testing.T) {
+	t.Parallel()
+	name := []string{"samples", "tpch", "orders"}
+	q := scriptedQuerier{
+		"SELECT": nil, // the samples catalog's information_schema lists no columns
+		"DESCRIBE TABLE `samples`.`tpch`.`orders`": {
+			{"o_orderkey", "bigint", ""},
+			{"o_totalprice", "decimal(18,2)", ""},
+			{"o_orderdate", "date", ""},
+		},
+	}
+	tbl, err := Introspect(t.Context(), q, dialect.Databricks{}, name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []Column{
+		col("o_orderkey", "BIGINT", canon.TypeInt, 0),
+		col("o_totalprice", "DECIMAL", canon.TypeDecimal, 2),
+		col("o_orderdate", "DATE", canon.TypeDate, 0),
+	}
+	if !slices.Equal(tbl.Columns, want) {
+		t.Errorf("got %+v\nwant %+v", tbl.Columns, want)
+	}
+
+	// A table that can't be described either is not found, with the engine's reason.
+	_, err = Introspect(t.Context(), scriptedQuerier{"SELECT": nil}, dialect.Databricks{}, name)
+	if !errors.Is(err, ErrNotFound) || !strings.Contains(err.Error(), "TABLE_OR_VIEW_NOT_FOUND") {
+		t.Errorf("got %v, want %v with the engine's reason", err, ErrNotFound)
+	}
+	// Dialects without a Describer don't try.
+	_, err = Introspect(t.Context(), scriptedQuerier{"SELECT": nil}, dialect.Postgres{}, name)
+	if !errors.Is(err, ErrNotFound) || strings.Contains(err.Error(), "describ") {
+		t.Errorf("postgres: got %v, want a plain %v", err, ErrNotFound)
+	}
+}
