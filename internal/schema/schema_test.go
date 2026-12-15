@@ -186,7 +186,7 @@ func TestIntrospectDescribesWhatInformationSchemaOmits(t *testing.T) {
 	t.Parallel()
 	name := []string{"samples", "tpch", "orders"}
 	q := scriptedQuerier{
-		"SELECT": nil, // the samples catalog's information_schema lists no columns
+		"SELECT": nil, // information_schema lists no columns, as it briefly did on a new workspace
 		"DESCRIBE TABLE `samples`.`tpch`.`orders`": {
 			{"o_orderkey", "bigint", ""},
 			{"o_totalprice", "decimal(18,2)", ""},
