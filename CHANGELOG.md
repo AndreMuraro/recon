@@ -67,6 +67,9 @@ All notable changes are recorded here. The format follows
   floats in shortest decimal form.
 
 ### Fixed
+- Databricks tables that `information_schema` doesn't list, such as those in the built-in
+  `samples` catalog and in Delta Sharing catalogs, were reported as not found. Their
+  columns are now read with `DESCRIBE TABLE` instead.
 - Absolute-tolerance buckets of huge floats divided before checking the limit, which
   overflows in Postgres (an error, not infinity). Values are now compared with
   `Tolerance.AbsLimit()` first.

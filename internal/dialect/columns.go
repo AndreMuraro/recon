@@ -35,14 +35,8 @@ const MaxDecimalPrecision = 38
 // The parts are compared as written, so a quoted mixed-case table must be given in its
 // stored case.
 func ColumnsSQL(d Dialect, table []string) (string, error) {
-	if len(table) == 0 || len(table) > 3 {
-		return "", fmt.Errorf("%w: %q has %d parts; use table, schema.table or catalog.schema.table",
-			ErrTableName, strings.Join(table, "."), len(table))
-	}
-	for _, p := range table {
-		if p == "" || strings.ContainsRune(p, 0) {
-			return "", fmt.Errorf("%w: empty part or NUL byte in %q", ErrTableName, strings.Join(table, "."))
-		}
+	if err := checkTableName(table); err != nil {
+		return "", err
 	}
 	lit := d.StringLiteral
 	where := []string{"table_name = " + lit(table[len(table)-1])}
@@ -65,6 +59,32 @@ func ColumnsSQL(d Dialect, table []string) (string, error) {
 	return fmt.Sprintf("SELECT %s, %s, %s, %s, %s FROM %s WHERE %s",
 		text("column_name"), text("data_type"), text("numeric_precision"), text("numeric_scale"),
 		text("ordinal_position"), from, strings.Join(where, " AND ")), nil
+}
+
+// checkTableName checks a table name of one to three parts, none empty or with a NUL.
+func checkTableName(table []string) error {
+	if len(table) == 0 || len(table) > 3 {
+		return fmt.Errorf("%w: %q has %d parts; use table, schema.table or catalog.schema.table",
+			ErrTableName, strings.Join(table, "."), len(table))
+	}
+	for _, p := range table {
+		if p == "" || strings.ContainsRune(p, 0) {
+			return fmt.Errorf("%w: empty part or NUL byte in %q", ErrTableName, strings.Join(table, "."))
+		}
+	}
+	return nil
+}
+
+// Describer is implemented by dialects whose information_schema can leave out tables
+// that exist, such as Databricks' built-in samples catalog and shared catalogs. A table
+// that information_schema doesn't list is then described another way.
+type Describer interface {
+	// DescribeSQL returns a statement that lists the columns of table, a name in one to
+	// three parts as for ColumnsSQL.
+	DescribeSQL(table []string) (string, error)
+	// DescribedColumns reads the rows of DescribeSQL, each as text with the empty string
+	// for NULL, into columns as information_schema would describe them.
+	DescribedColumns(rows [][]string) ([]ColumnInfo, error)
 }
 
 // unsupported is the error for a column type recon does not compare.

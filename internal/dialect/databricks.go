@@ -2,6 +2,7 @@ package dialect
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/AndreMuraro/recon/internal/canon"
@@ -18,6 +19,7 @@ type Databricks struct{}
 var (
 	_ Dialect      = Databricks{}
 	_ ColumnReader = Databricks{}
+	_ Describer    = Databricks{}
 )
 
 // Name implements [Dialect].
@@ -71,6 +73,59 @@ func (d Databricks) ColumnType(info *ColumnInfo) (canon.Type, int32, error) {
 		return canon.TypeString, 0, nil
 	}
 	return canon.TypeInvalid, 0, unsupported(d, info, "")
+}
+
+// DescribeSQL implements [Describer]. The samples catalog, and catalogs shared through
+// Delta Sharing, list no columns in their information_schema, but DESCRIBE TABLE reads
+// them.
+func (d Databricks) DescribeSQL(table []string) (string, error) {
+	if err := checkTableName(table); err != nil {
+		return "", err
+	}
+	parts := make([]string, len(table))
+	for i, p := range table {
+		parts[i] = d.QuoteIdent(p)
+	}
+	return "DESCRIBE TABLE " + strings.Join(parts, "."), nil
+}
+
+// DescribedColumns implements [Describer]. DESCRIBE TABLE returns col_name, data_type
+// and comment: one row per column, in order, with types in lower case and decimals
+// spelled decimal(p,s). Sections such as "# Partition Information" or "# Clustering
+// Information" may follow; their rows, and the blank row before them, have an empty type,
+// which no column has. Types are returned as information_schema spells them: the base
+// name in upper case ("ARRAY" for array<int>), with a decimal's precision and scale.
+func (Databricks) DescribedColumns(rows [][]string) ([]ColumnInfo, error) {
+	var infos []ColumnInfo
+	for _, row := range rows {
+		if len(row) < 2 {
+			return nil, fmt.Errorf("%d columns in a DESCRIBE TABLE row, want at least 2", len(row))
+		}
+		name, typ := row[0], strings.TrimSpace(row[1])
+		if typ == "" {
+			break
+		}
+		base, args, _ := strings.Cut(typ, "(")
+		if i := strings.IndexByte(base, '<'); i >= 0 {
+			base, args = base[:i], ""
+		}
+		info := ColumnInfo{Name: name, DataType: strings.ToUpper(strings.TrimSpace(base)), Position: len(infos) + 1}
+		if info.DataType == "DECIMAL" {
+			// Spark's DECIMAL with no arguments is DECIMAL(10, 0); DESCRIBE always prints both.
+			info.Precision, info.HasScale = 10, true
+			if args != "" {
+				p, s, ok := strings.Cut(strings.TrimSuffix(args, ")"), ",")
+				prec, perr := strconv.ParseInt(strings.TrimSpace(p), 10, 32)
+				scale, serr := strconv.ParseInt(strings.TrimSpace(s), 10, 32)
+				if !ok || perr != nil || serr != nil {
+					return nil, fmt.Errorf("column %q: cannot read the decimal type %q", name, typ)
+				}
+				info.Precision, info.Scale = int32(prec), int32(scale)
+			}
+		}
+		infos = append(infos, info)
+	}
+	return infos, nil
 }
 
 // ReadColumn implements [ColumnReader]. A TIMESTAMP_NTZ is read as the UTC instant with
