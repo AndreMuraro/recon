@@ -75,9 +75,9 @@ func checkTableName(table []string) error {
 	return nil
 }
 
-// Describer is implemented by dialects whose information_schema can leave out tables
-// that exist, such as Databricks' built-in samples catalog and shared catalogs. A table
-// that information_schema doesn't list is then described another way.
+// Describer is implemented by dialects whose information_schema can lag behind a table
+// that exists, listing none of its columns. A table that information_schema doesn't list
+// is then described another way.
 type Describer interface {
 	// DescribeSQL returns a statement that lists the columns of table, a name in one to
 	// three parts as for ColumnsSQL.

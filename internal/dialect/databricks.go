@@ -75,9 +75,9 @@ func (d Databricks) ColumnType(info *ColumnInfo) (canon.Type, int32, error) {
 	return canon.TypeInvalid, 0, unsupported(d, info, "")
 }
 
-// DescribeSQL implements [Describer]. The samples catalog, and catalogs shared through
-// Delta Sharing, list no columns in their information_schema, but DESCRIBE TABLE reads
-// them.
+// DescribeSQL implements [Describer]. A catalog's information_schema can list no columns
+// for a table that exists, as the samples catalog of a new workspace did for a while;
+// DESCRIBE TABLE reads the table itself.
 func (d Databricks) DescribeSQL(table []string) (string, error) {
 	if err := checkTableName(table); err != nil {
 		return "", err

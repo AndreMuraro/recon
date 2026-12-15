@@ -6,6 +6,8 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-15
+
 ### Added
 - Canonical row encoding with 60-bit MD5 checksums (`internal/canon`), golden-tested
   against Python's `hashlib`, with fuzz tests for injectivity and canonical decimals.
@@ -53,8 +55,10 @@ All notable changes are recorded here. The format follows
   truncated; Databricks `TIMESTAMP_NTZ` is read as UTC whatever the session time zone.
 - Three-part table names are looked up in that catalog's `information_schema`.
 - Snowflake and Databricks drivers (gosnowflake v2, databricks-sql-go), pure Go, with
-  `snowflake://` and `databricks://` URLs and credentials from `SNOWFLAKE_PASSWORD` and
-  `DATABRICKS_TOKEN` or the URL's authenticator (ADR 0011).
+  `snowflake://` and `databricks://` URLs and credentials from `SNOWFLAKE_PASSWORD` (a
+  password or a programmatic access token) and `DATABRICKS_TOKEN`, or the URL's
+  authenticator (ADR 0011). Checked by hand on real Snowflake and Databricks accounts,
+  each against itself and against the other.
 - `recon version` and `recon help`.
 
 ### Changed
@@ -67,8 +71,8 @@ All notable changes are recorded here. The format follows
   floats in shortest decimal form.
 
 ### Fixed
-- Databricks tables that `information_schema` doesn't list, such as those in the built-in
-  `samples` catalog and in Delta Sharing catalogs, were reported as not found. Their
+- A Databricks table whose catalog's `information_schema` lists none of its columns, as
+  a new workspace's `samples` catalog did for a while, was reported as not found. Its
   columns are now read with `DESCRIBE TABLE` instead.
 - Absolute-tolerance buckets of huge floats divided before checking the limit, which
   overflows in Postgres (an error, not infinity). Values are now compared with
@@ -79,3 +83,6 @@ All notable changes are recorded here. The format follows
 - CI: golangci-lint v2, tests on Go 1.26 and 1.27 with the race detector, fuzzing,
   govulncheck, zizmor and GoReleaser snapshot builds. A release workflow with
   provenance attestations.
+
+[Unreleased]: https://github.com/AndreMuraro/recon/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/AndreMuraro/recon/releases/tag/v0.1.0

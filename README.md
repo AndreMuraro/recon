@@ -16,13 +16,29 @@ $ recon diff \
 status: differs · 1,204,311 left, 1,204,311 right rows · 3 differences (0 only left, 0 only right, 3 changed) · 41 queries · 2,766 rows fetched · 38s
 changed columns: tce_usd_per_day 2, port_costs 1
 
-changed    voyage_id=88213  tce_usd_per_day: 1.2873500000000000e+04 → 1.2873800000000000e+04
+changed    voyage_id=88213  tce_usd_per_day: 12873.5 → 12873.8
 …
 $ echo $?
 1
 ```
 
-> **Status: early development.** `recon diff` connects to PostgreSQL, Snowflake and Databricks ([ADR 0011](docs/adr/0011-snowflake-and-databricks-drivers.md)). It is tested end to end on Postgres 15 to 18; the Snowflake and Databricks SQL is checked against the same reference, on Spark for Databricks, but CI can't reach either service. DuckDB's driver needs cgo and comes in a separate build.
+> **Status: early development.** `recon diff` connects to PostgreSQL, Snowflake and Databricks ([ADR 0011](docs/adr/0011-snowflake-and-databricks-drivers.md)). It is tested end to end on Postgres 15 to 18; the Snowflake and Databricks SQL is checked against the same reference, on Spark for Databricks, and both services have been checked by hand, but CI can't reach them. DuckDB's driver needs cgo and comes in a separate build.
+
+## Install
+
+Download the archive for your platform from [GitHub Releases](https://github.com/AndreMuraro/recon/releases): static binaries for Linux, macOS and Windows on amd64 and arm64, with `checksums.txt`, an SBOM per archive and build provenance you can check with `gh attestation verify <archive> --repo AndreMuraro/recon`. Or build it with Go 1.26 or later:
+
+```console
+go install github.com/AndreMuraro/recon/cmd/recon@v0.1.0
+```
+
+## Connecting
+
+Credentials come from the environment, never the command line:
+
+- **Snowflake:** `snowflake://USER@ORG-ACCOUNT/DATABASE?warehouse=WH`, with `SNOWFLAKE_PASSWORD` set to a password or a [programmatic access token](https://docs.snowflake.com/en/user-guide/programmatic-access-tokens). A token needs a network policy on its user, unless an authentication policy sets `NETWORK_POLICY_EVALUATION = ENFORCED_NOT_REQUIRED`; a service user with a read-only role keeps that narrow. `?authenticator=externalbrowser` works only on accounts with SAML single sign-on set up.
+- **Databricks:** `databricks://HOST/sql/1.0/warehouses/ID?catalog=main`, with `DATABRICKS_TOKEN` set to a personal access token; recon only reads, so a token scoped to `sql:restricted-query` is enough. Or `?authType=OauthU2M` to sign in through the browser.
+- **PostgreSQL:** `postgres://user@host:5432/db?sslmode=require`, with `PGPASSWORD` or `~/.pgpass`, as for libpq.
 
 ## How it works
 
