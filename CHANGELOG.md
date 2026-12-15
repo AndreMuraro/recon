@@ -6,6 +6,21 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-15
+
+### Added
+- Homebrew and Scoop: each release commits a cask and a Scoop manifest to this
+  repository, which serves as both the tap and the bucket:
+  `brew tap AndreMuraro/recon https://github.com/AndreMuraro/recon && brew install AndreMuraro/recon/recon`,
+  or `scoop bucket add recon https://github.com/AndreMuraro/recon; scoop install recon`.
+- A container image, `ghcr.io/andremuraro/recon`, for linux/amd64 and linux/arm64, on
+  distroless/static and running as non-root.
+- deb and rpm packages for amd64 and arm64, attached to each release.
+
+### Fixed
+- GitHub releases had no description. The release workflow now publishes the version's
+  section of this changelog as the release notes, and fails if there is none.
+
 ## [0.1.0] - 2026-12-15
 
 ### Added
@@ -84,5 +99,6 @@ All notable changes are recorded here. The format follows
   govulncheck, zizmor and GoReleaser snapshot builds. A release workflow with
   provenance attestations.
 
-[Unreleased]: https://github.com/AndreMuraro/recon/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/AndreMuraro/recon/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/AndreMuraro/recon/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/AndreMuraro/recon/releases/tag/v0.1.0
