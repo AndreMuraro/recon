@@ -70,8 +70,9 @@ dockers_v2:
       org.opencontainers.image.revision: "{{ .FullCommit }}"
       org.opencontainers.image.created: "{{ .CommitDate }}"
 
-changelog:
-  disable: true  # release notes come from CHANGELOG.md
+# Release notes are this version's CHANGELOG.md section, passed by the release workflow
+# with --release-notes. Don't set changelog.disable: it skips loading that file too, which
+# left v0.1.0 and v0.1.1 without notes.
 
 release:
   draft: false

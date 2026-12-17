@@ -6,6 +6,10 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Releases still had no description in 0.1.1: `changelog.disable` in the GoReleaser
+  configuration skips the release notes file too. It's removed.
+
 ## [0.1.1] - 2026-12-15
 
 ### Added
